@@ -1,0 +1,1450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SCORCHED 808</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
+
+:root {
+  --burn: #ff4a00;
+  --ember: #ff9200;
+  --napalm: #ffcc00;
+  --lcd: #b8cc00;
+  --lcd-dim: #4a5500;
+  --dirt: #0a0a04;
+  --smoke: #161610;
+  --c0: #ff4a00;  /* kick */
+  --c1: #b8cc00;  /* snare */
+  --c2: #00ccbb;  /* hihat */
+  --c3: #dd44ff;  /* clap */
+}
+
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; touch-action:manipulation; }
+html,body { width:100%; height:100%; overflow:hidden; background:#000; }
+
+#app {
+  width:100%; height:100svh;
+  display:flex; flex-direction:column;
+  background:var(--dirt); position:relative; overflow:hidden;
+  font-family:'VT323',monospace;
+}
+
+/* scanlines */
+#app::after {
+  content:''; position:absolute; inset:0; pointer-events:none; z-index:900;
+  background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,0.15) 3px,rgba(0,0,0,0.15) 4px);
+}
+
+/* ─── HEADER ─── */
+.hdr {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:5px 12px 4px; flex-shrink:0;
+  background:linear-gradient(180deg,#181810,#0a0a04);
+  border-bottom:1px solid #1e1e0a;
+}
+.logo { font-size:28px; letter-spacing:3px; color:var(--burn); text-shadow:0 0 12px var(--burn),0 0 28px rgba(255,74,0,.3); line-height:1; }
+.logo em { color:var(--napalm); font-style:normal; }
+.bpm-zone { display:flex; align-items:center; gap:8px; }
+.bpm-box { display:flex; flex-direction:column; align-items:center; border:1px solid #1e1e0a; padding:1px 8px; background:#060604; }
+.bpm-l { font-size:9px; color:var(--lcd-dim); letter-spacing:2px; }
+.bpm-v { font-size:26px; color:var(--lcd); text-shadow:0 0 6px var(--lcd); line-height:1; cursor:pointer; }
+.tap-hint { font-size:11px; color:#2a2a14; letter-spacing:1px; }
+
+.hdr-right { display:flex; align-items:center; gap:10px; }
+
+.tx-indicator {
+  display:flex; align-items:center; gap:4px; cursor:pointer;
+  opacity:0.4; transition:opacity 0.3s;
+}
+.tx-indicator.rx { opacity:1; animation:txpulse 0.8s ease-out; }
+@keyframes txpulse {
+  0%  { opacity:1; }
+  60% { opacity:0.9; }
+  100%{ opacity:0.4; }
+}
+.tx-dot {
+  width:7px; height:7px; border-radius:50%;
+  background:#ff88cc;
+  box-shadow:0 0 4px #ff88cc;
+  animation:txblink 2s ease-in-out infinite;
+}
+.tx-indicator.rx .tx-dot {
+  background:#ff88cc;
+  box-shadow:0 0 12px #ff88cc, 0 0 24px #ff44aa;
+  animation:none;
+}
+@keyframes txblink {
+  0%,100%{ opacity:0.3; } 50%{ opacity:0.8; }
+}
+.tx-lbl { font-size:11px; color:#ff88cc; letter-spacing:2px; opacity:0.7; }
+
+.bb-tx { color:#ff88cc; border-color:#3a1828; }
+.bb-tx:active { background:#ff88cc; color:#000; }
+
+
+#splash {
+  position:fixed; inset:0; z-index:9000;
+  background:#000;
+  display:flex; align-items:center; justify-content:center;
+  transition:opacity 0.6s ease;
+}
+#splash.hidden { opacity:0; pointer-events:none; }
+
+.splash-inner {
+  display:flex; flex-direction:column; align-items:center;
+  gap:0; width:100%; padding:0 24px;
+  position:relative;
+}
+
+.splash-logo {
+  font-family:'VT323',monospace;
+  font-size:52px; letter-spacing:5px; line-height:1;
+  color:var(--burn);
+  text-shadow:0 0 20px var(--burn), 0 0 60px rgba(255,74,0,0.4);
+  animation:logopulse 2.4s ease-in-out infinite;
+}
+.splash-logo em { color:var(--napalm); font-style:normal; text-shadow:0 0 16px var(--napalm); }
+
+@keyframes logopulse {
+  0%,100% { text-shadow:0 0 20px var(--burn),0 0 60px rgba(255,74,0,0.4); }
+  50%      { text-shadow:0 0 30px var(--burn),0 0 90px rgba(255,74,0,0.6),0 0 120px rgba(255,74,0,0.2); }
+}
+
+.splash-sub {
+  font-size:13px; letter-spacing:3px; color:var(--lcd-dim);
+  margin-top:4px; margin-bottom:28px;
+}
+
+/* Mini terrain silhouette on splash */
+.splash-terrain {
+  width:100%; height:60px; position:relative; margin-bottom:36px;
+  overflow:hidden;
+}
+.splash-terrain::before {
+  content:'';
+  position:absolute; bottom:0; left:0; right:0; height:60px;
+  background: linear-gradient(180deg, transparent 0%, #0a0a04 100%);
+  clip-path: polygon(
+    0% 100%, 0% 65%, 4% 60%, 8% 55%, 12% 48%, 16% 42%,
+    20% 48%, 24% 52%, 28% 38%, 32% 30%, 36% 36%, 40% 44%,
+    44% 50%, 48% 40%, 52% 32%, 56% 40%, 60% 48%,
+    64% 42%, 68% 36%, 72% 44%, 76% 52%, 80% 46%,
+    84% 38%, 88% 44%, 92% 55%, 96% 62%, 100% 65%, 100% 100%
+  );
+}
+/* Tank silhouettes on splash terrain */
+.splash-tank {
+  position:absolute; bottom:30px; font-size:22px;
+  animation:tankbob 3s ease-in-out infinite;
+}
+@keyframes tankbob {
+  0%,100% { transform:translateY(0); }
+  50%      { transform:translateY(-3px); }
+}
+
+.splash-fire-btn {
+  display:flex; flex-direction:column; align-items:center;
+  border:2px solid var(--burn); padding:16px 48px 12px;
+  cursor:pointer; position:relative; overflow:hidden;
+  background:#0a0500;
+  box-shadow:0 0 20px rgba(255,74,0,0.3), inset 0 0 20px rgba(255,74,0,0.05);
+  transition:all 0.1s;
+  animation:btnpulse 1.8s ease-in-out infinite;
+}
+@keyframes btnpulse {
+  0%,100% { box-shadow:0 0 20px rgba(255,74,0,0.3),inset 0 0 20px rgba(255,74,0,0.05); }
+  50%      { box-shadow:0 0 40px rgba(255,74,0,0.6),inset 0 0 30px rgba(255,74,0,0.12); }
+}
+.splash-fire-btn:active {
+  transform:scale(0.97);
+  background:var(--burn);
+  box-shadow:0 0 60px var(--burn);
+}
+.sfb-label {
+  font-size:36px; letter-spacing:4px; color:var(--burn); line-height:1;
+  text-shadow:0 0 12px var(--burn);
+}
+.splash-fire-btn:active .sfb-label { color:#000; text-shadow:none; }
+.sfb-hint {
+  font-size:11px; letter-spacing:2px; color:var(--lcd-dim); margin-top:2px;
+}
+
+.splash-version {
+  font-size:11px; letter-spacing:2px; color:#1e1e0e;
+  margin-top:24px;
+}
+
+/* Scanlines on splash too */
+#splash::after {
+  content:''; position:absolute; inset:0; pointer-events:none;
+  background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,0.15) 3px,rgba(0,0,0,0.15) 4px);
+}
+
+
+
+/* ─── BOTTOM PANEL ─── */
+.panel {
+  flex-shrink:0; background:var(--smoke);
+  border-top:1px solid #1e1e0a;
+  display:flex; flex-direction:column; gap:0;
+}
+
+/* Track rows */
+.track-row {
+  display:flex; align-items:center; gap:0;
+  border-bottom:1px solid #111108; padding:5px 8px;
+}
+.t-name {
+  font-size:22px; width:42px; flex-shrink:0; letter-spacing:1px; line-height:1;
+}
+.t-name.k { color:var(--c0); text-shadow:0 0 6px var(--c0); }
+.t-name.s { color:var(--c1); text-shadow:0 0 5px var(--c1); }
+.t-name.h { color:var(--c2); text-shadow:0 0 5px var(--c2); }
+.t-name.c { color:var(--c3); text-shadow:0 0 5px var(--c3); }
+
+.t-param {
+  display:flex; align-items:center; gap:4px; flex:1;
+}
+.param-lbl { font-size:11px; color:var(--lcd-dim); letter-spacing:1px; width:36px; flex-shrink:0; }
+.param-val { font-size:20px; color:var(--lcd); text-shadow:0 0 4px var(--lcd); width:52px; text-align:center; }
+.arr-btn {
+  width:36px; height:32px; border:1px solid #1e1e0a; background:#0a0a04;
+  color:#888; font-size:18px; cursor:pointer; display:flex; align-items:center;
+  justify-content:center; border-radius:1px; flex-shrink:0; font-family:'VT323',monospace;
+  transition:all 0.08s;
+}
+.arr-btn:active { background:#1e1e0a; color:#fff; }
+
+/* Chaos + transport */
+.bottom-btns {
+  display:flex; gap:6px; padding:6px 8px 8px; align-items:center;
+}
+.big-btn {
+  flex:1; font-family:'VT323',monospace; font-size:20px; letter-spacing:1px;
+  border:1px solid; background:transparent; cursor:pointer; padding:8px 6px 6px;
+  border-radius:1px; text-align:center; transition:all 0.1s; line-height:1;
+}
+.bb-fire  { color:var(--burn); border-color:#3a1800; font-size:24px; flex:1.4; }
+.bb-fire:active,.bb-fire.on { background:var(--burn); color:#000; box-shadow:0 0 18px var(--burn); }
+.bb-flat  { color:var(--lcd); border-color:#1a2200; }
+.bb-flat:active { background:var(--lcd); color:#000; }
+.bb-esc   { color:var(--burn); border-color:#2a0e00; }
+.bb-esc:active { background:var(--burn); color:#000; }
+.bb-rand  { color:var(--c2); border-color:#003830; }
+.bb-rand:active { background:var(--c2); color:#000; }
+.bb-recal { color:var(--napalm); border-color:#2a2200; }
+.bb-recal:active { background:var(--napalm); color:#000; }
+.bb-fill  { color:#ff88cc; border-color:#3a1828; }
+.bb-fill:active { background:#ff88cc; color:#000; box-shadow:0 0 16px #ff88cc; }
+.bb-fill.firing { animation: fillpulse 0.12s ease-out; }
+@keyframes fillpulse {
+  0%   { background:#ff88cc; color:#000; box-shadow:0 0 30px #ff88cc; }
+  100% { background:transparent; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- SPLASH SCREEN -->
+  <div id="splash">
+    <div class="splash-inner">
+      <div class="splash-logo">SCORCHED<em>808</em></div>
+      <div class="splash-sub">OVERDRIVE ARTILLERY DRUM MACHINE</div>
+      <div class="splash-terrain" id="splashTerrain"></div>
+      <div class="splash-fire-btn" id="splashBtn">
+        <span class="sfb-label">▶ DEPLOY</span>
+        <span class="sfb-hint">TAP TO ARM AUDIO</span>
+      </div>
+      <div class="splash-version">CHAOS ENGINE v3 · 808 SERIES</div>
+    </div>
+  </div>
+
+  <div class="hdr">
+    <div class="logo">SCORCH<em>ED</em> 808</div>
+    <div class="hdr-right">
+      <div class="tx-indicator" id="txIndicator" title="ALIEN TRANSMISSION">
+        <span class="tx-dot"></span>
+        <span class="tx-lbl">TX</span>
+      </div>
+      <div class="bpm-zone">
+        <div class="tap-hint">TAP→</div>
+        <div class="bpm-box" id="bpmBox">
+          <div class="bpm-l">BPM</div>
+          <div class="bpm-v" id="bpmV">92</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="field"></canvas>
+
+  <div class="panel">
+    <!-- KICK -->
+    <div class="track-row">
+      <div class="t-name k">KCK</div>
+      <div class="t-param">
+        <div class="param-lbl">DECAY</div>
+        <div class="arr-btn" data-track="0" data-dir="-1">▼</div>
+        <div class="param-val" id="p0v">1.2s</div>
+        <div class="arr-btn" data-track="0" data-dir="1">▲</div>
+      </div>
+    </div>
+    <!-- SNARE -->
+    <div class="track-row">
+      <div class="t-name s">SNR</div>
+      <div class="t-param">
+        <div class="param-lbl">SNAP</div>
+        <div class="arr-btn" data-track="1" data-dir="-1">▼</div>
+        <div class="param-val" id="p1v">180ms</div>
+        <div class="arr-btn" data-track="1" data-dir="1">▲</div>
+      </div>
+    </div>
+    <!-- HH -->
+    <div class="track-row">
+      <div class="t-name h">HHT</div>
+      <div class="t-param">
+        <div class="param-lbl">OPEN</div>
+        <div class="arr-btn" data-track="2" data-dir="-1">▼</div>
+        <div class="param-val" id="p2v">80ms</div>
+        <div class="arr-btn" data-track="2" data-dir="1">▲</div>
+      </div>
+    </div>
+    <!-- DRIVE -->
+    <div class="track-row">
+      <div class="t-name" style="color:#ff2244;text-shadow:0 0 6px #ff2244;width:42px">DRV</div>
+      <div class="t-param">
+        <div class="param-lbl">DRIVE</div>
+        <div class="arr-btn" data-track="3" data-dir="-1">▼</div>
+        <div class="param-val" id="p3v">x5</div>
+        <div class="arr-btn" data-track="3" data-dir="1">▲</div>
+      </div>
+    </div>
+
+    <!-- TX LEVEL -->
+    <div class="track-row">
+      <div class="t-name" style="color:#ff88cc;text-shadow:0 0 6px #ff88cc;width:42px;font-size:18px">TX</div>
+      <div class="t-param">
+        <div class="param-lbl">LEVEL</div>
+        <div class="arr-btn" id="txDown">▼</div>
+        <div class="param-val" id="txLevelVal">45%</div>
+        <div class="arr-btn" id="txUp">▲</div>
+        <div class="big-btn bb-tx" id="btnTx" style="font-size:14px;padding:4px 8px 2px;margin-left:8px;flex:0 0 auto">⚡ INTERCEPT</div>
+      </div>
+    </div>
+
+    <div class="bottom-btns">
+      <div class="big-btn bb-fire" id="btnFire">▶ FIRE</div>
+      <div class="big-btn bb-flat" id="btnFlat">▼ FLAT</div>
+      <div class="big-btn bb-esc" id="btnEsc">▲ ESC</div>
+      <div class="big-btn bb-rand" id="btnRand">⚡</div>
+      <div class="big-btn bb-fill" id="btnFill">▣ FILL</div>
+      <div class="big-btn bb-recal" id="btnRecal">⟳ RECAL</div>
+    </div>
+  </div>
+
+</div>
+<script>
+// ════════════════════════════════════════════════════
+//  SCORCHED 808 v3  —  Turret Battlefield Sequencer
+// ════════════════════════════════════════════════════
+
+const STEPS = 16;
+const TCOLS  = ['#ff4a00','#b8cc00','#00ccbb','#dd44ff'];
+const TNAMES = ['KICK','SNARE','HH','CLAP'];
+
+// ── Params ──
+let bpm = 92;
+const pDefs = [
+  { label:'DECAY', min:0.3, max:2.5, val:1.2, step:0.1 },
+  { label:'SNAP',  min:0.05, max:0.45, val:0.18, step:0.03 },
+  { label:'OPEN',  min:0.02, max:0.30, val:0.08, step:0.02 },
+  { label:'DRIVE', min:1, max:14, val:5, step:1 },
+];
+const pIds = ['p0v','p1v','p2v','p3v'];
+function pFmt(i,v) {
+  if(i===0) return v.toFixed(1)+'s';
+  if(i===1) return Math.round(v*1000)+'ms';
+  if(i===2) return Math.round(v*1000)+'ms';
+  return 'x'+Math.round(v);
+}
+function renderParams() {
+  pDefs.forEach((p,i)=>document.getElementById(pIds[i]).textContent=pFmt(i,p.val));
+}
+
+// ── Param → barrel angle mapping ──
+// Angle is in radians. 0 = right horizontal, -PI/2 = straight up.
+// More param value = higher angle (more arc) = longer hang time / farther shot.
+// Each track has its own range so the barrels stay visually distinct.
+// Track 3 (drive) controls all barrels' overdrive glow, barrel wobble intensity.
+// Full 180° sweep: lo = nearly horizontal (0°), hi = nearly pointing back (180°)
+// A tiny margin from 0 and PI keeps the barrel from going perfectly flat or backward
+const ANGLE_RANGES = [
+  // KICK decay:  5° → 175°
+  { lo: -Math.PI*0.028, hi: -Math.PI*0.972 },
+  // SNARE snap:  5° → 175°
+  { lo: -Math.PI*0.028, hi: -Math.PI*0.972 },
+  // HH open:     5° → 175°
+  { lo: -Math.PI*0.028, hi: -Math.PI*0.972 },
+  // DRIVE:       5° → 175°
+  { lo: -Math.PI*0.028, hi: -Math.PI*0.972 },
+];
+
+function paramToAngle(trackIdx) {
+  const p = pDefs[trackIdx];
+  const t = (p.val - p.min) / (p.max - p.min); // 0→1
+  const r = ANGLE_RANGES[trackIdx];
+  return r.lo + t * (r.hi - r.lo);
+}
+
+function syncTurretAngles() {
+  TURRETS.forEach((t, i) => {
+    t.targetAngle = paramToAngle(i);
+  });
+}
+
+// ── Patterns ──
+let base = Array.from({length:4},()=>new Array(16).fill(false));
+let live = Array.from({length:4},()=>new Array(16).fill(false));
+let chaosSeeds = [];
+let chaosLevel = 0;
+
+const PRESETS = [
+  [[1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0],
+   [0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0],
+   [1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,1],
+   [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1]],
+
+  [[1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,0],
+   [0,0,0,0,1,0,0,0,0,0,0,0,1,0,1,0],
+   [0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1],
+   [0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0]],
+
+  [[1,0,0,0,0,1,0,0,1,0,1,0,0,0,0,1],
+   [0,0,0,0,1,0,0,1,0,0,0,0,1,0,0,0],
+   [0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0],
+   [0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0]],
+
+  [[1,0,1,0,1,0,1,0,1,0,0,1,0,1,0,0],
+   [0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,1],
+   [1,0,1,1,0,1,1,0,1,0,1,1,0,1,1,0],
+   [0,0,0,0,0,0,0,1,0,0,0,0,0,1,0,0]],
+];
+const PRESET_NAMES = ['BOMBARDMENT','CRATER RUN','SCORCHED','NAPALM DROP'];
+let currentPreset = 0;
+
+function loadPreset(idx) {
+  currentPreset = idx;
+  for(let t=0;t<4;t++) base[t]=PRESETS[idx][t].map(Boolean);
+  chaosSeeds=[];
+  chaosLevel=0;
+  rebuildLive();
+}
+
+function rebuildLive() {
+  for(let t=0;t<4;t++) live[t]=[...base[t]];
+  chaosSeeds.forEach(s=>{if(s.t<4&&s.s<16)live[s.t][s.s]=true;});
+}
+
+function escalate() {
+  chaosLevel=Math.min(100,chaosLevel+20);
+  const n=3+Math.floor(chaosLevel/20);
+  for(let i=0;i<n;i++){
+    const t=Math.floor(Math.random()*4),s=Math.floor(Math.random()*16);
+    if(!live[t][s]) chaosSeeds.push({t,s});
+  }
+  rebuildLive();
+  bigFlash([255,74,0]);
+}
+
+function flatten() {
+  chaosLevel=Math.max(0,chaosLevel-25);
+  const keep=Math.floor(chaosSeeds.length*(chaosLevel/100));
+  chaosSeeds=chaosSeeds.slice(0,keep);
+  rebuildLive();
+  bigFlash([184,204,0]);
+}
+
+function randomStrike() {
+  chaosLevel=Math.min(100,chaosLevel+40);
+  const n=8+Math.floor(Math.random()*8);
+  for(let i=0;i<n;i++){
+    const t=Math.floor(Math.random()*4),s=Math.floor(Math.random()*16);
+    if(!live[t][s]) chaosSeeds.push({t,s});
+  }
+  rebuildLive();
+  // massive terrain explosion
+  const bx=Math.random()*CW*0.8+CW*0.1;
+  const by=getTerrainY(bx);
+  spawnExplosion(bx,by-10,38,TCOLS[Math.floor(Math.random()*4)]);
+  deformTerrain(bx,30);
+  bigFlash([255,146,0]);
+}
+
+// ── Canvas / World ──
+const canvas = document.getElementById('field');
+const cx = canvas.getContext('2d');
+let CW=0, CH=0;
+let terrain=[];
+
+// Turret definitions — barrelAngle is live-driven by params, targetAngle for smooth lerp
+const TURRETS = [
+  {ti:0, xFrac:0.12, col:'#ff4a00', barrelAngle:-Math.PI*0.28, targetAngle:-Math.PI*0.28},
+  {ti:1, xFrac:0.38, col:'#b8cc00', barrelAngle:-Math.PI*0.32, targetAngle:-Math.PI*0.32},
+  {ti:2, xFrac:0.62, col:'#00ccbb', barrelAngle:-Math.PI*0.40, targetAngle:-Math.PI*0.40},
+  {ti:3, xFrac:0.85, col:'#dd44ff', barrelAngle:-Math.PI*0.36, targetAngle:-Math.PI*0.36},
+];
+
+// Live projectiles
+let projectiles = [];  // {x,y,vx,vy,col,ti,trail,age,exploded}
+// Live explosions
+let explosions = [];   // {x,y,r,maxR,col,age,life,particles}
+// Terrain deformation history for craters (just visual)
+let craterMarks = [];  // {x,y,r,col,age}
+// Screen flash
+let screenFlash = null;
+// Muzzle flashes
+let muzzleFlashes = []; // {x,y,col,age,life}
+
+function initCanvas() {
+  CW = canvas.offsetWidth;
+  CH = canvas.offsetHeight;
+  canvas.width = CW; canvas.height = CH;
+  buildTerrain();
+}
+
+function buildTerrain() {
+  terrain=[];
+  // Multiple "hills" — Scorched Earth style lumpy landscape
+  const baseY = CH*0.82;
+  for(let x=0;x<=CW;x+=2) {
+    const h = baseY
+      - Math.max(0,Math.sin((x/CW)*Math.PI*2.2)*CH*0.18)
+      - Math.max(0,Math.sin((x/CW)*Math.PI*3.7+0.8)*CH*0.10)
+      + (Math.random()-0.5)*3;
+    terrain.push({x, y:Math.min(CH-4, h)});
+  }
+  // Flatten small patches under turret positions for stable footing
+  TURRETS.forEach(t=>{
+    const tx=t.xFrac*CW;
+    terrain.forEach(p=>{
+      const d=Math.abs(p.x-tx);
+      if(d<18) p.y=lerp(p.y, getTerrainYRaw(tx)*1.0, (18-d)/18*0.6);
+    });
+  });
+}
+
+function lerp(a,b,t){return a+(b-a)*t;}
+
+function getTerrainYRaw(x) {
+  // without smoothing
+  const baseY=CH*0.82;
+  return baseY - Math.max(0,Math.sin((x/CW)*Math.PI*2.2)*CH*0.18)
+               - Math.max(0,Math.sin((x/CW)*Math.PI*3.7+0.8)*CH*0.10);
+}
+
+function getTerrainY(x) {
+  if(!terrain.length) return CH*0.82;
+  let best=terrain[0], bd=99999;
+  for(let i=0;i<terrain.length;i+=2){
+    const d=Math.abs(terrain[i].x-x);
+    if(d<bd){bd=d;best=terrain[i];}
+  }
+  return best.y;
+}
+
+function deformTerrain(cx2, strength) {
+  terrain.forEach(p=>{
+    const d=Math.abs(p.x-cx2);
+    if(d<strength*2) {
+      const push=(strength-d*.35)*.3;
+      if(push>0) p.y=Math.min(CH-2,p.y+push);
+    }
+  });
+}
+
+// ── Turret helpers ──
+function turretBase(t) {
+  const x=t.xFrac*CW;
+  const y=getTerrainY(x);
+  return {x,y};
+}
+
+function barrelTip(t) {
+  const {x,y}=turretBase(t);
+  const barrelLen=14;
+  return {
+    x: x+Math.cos(t.barrelAngle)*barrelLen,
+    y: y+Math.sin(t.barrelAngle)*barrelLen - 10,
+  };
+}
+
+// ── Fire a projectile for track ti at step s ──
+function fireProjectile(ti, audioTime) {
+  const t=TURRETS[ti];
+  const {x,y}=turretBase(t);
+  const tipY=y-10;
+
+  // Use the turret's live barrel angle — driven by params
+  const ang = t.barrelAngle + (Math.random() - 0.5) * 0.04;
+
+  // Speed is inversely related to steepness: shallower = faster/farther
+  // Normalise angle -PI*0.18 (flat) → -PI*0.60 (steep), map to speed 9→4
+  const angNorm = (Math.abs(ang) - Math.PI*0.18) / (Math.PI*0.42);
+  const sp = 9 - angNorm * 5;
+
+  const vx = Math.cos(ang) * sp;
+  const vy = Math.sin(ang) * sp;
+
+  projectiles.push({
+    x, y:tipY,
+    vx, vy,
+    col:t.col,
+    ti,
+    trail:[],
+    age:0,
+    exploded:false,
+    audioTime,
+  });
+
+  // Muzzle flash
+  muzzleFlashes.push({x,y:tipY,col:t.col,age:0,life:8});
+
+  // Barrel recoil animation
+  t._recoil=1.0;
+}
+
+// ── Spawn explosion ──
+function spawnExplosion(x,y,maxR,col) {
+  const parts=[];
+  const n=12+Math.floor(maxR/3);
+  for(let i=0;i<n;i++){
+    const a=Math.PI*2*i/n+Math.random()*.5;
+    const sp=1+Math.random()*maxR*.18;
+    parts.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-1,r:1.5+Math.random()*2,age:0,life:30+Math.random()*20,col});
+  }
+  explosions.push({x,y,r:2,maxR,col,age:0,life:22+maxR*.6,parts});
+  craterMarks.push({x,y,r:maxR*.55,col,born:Date.now(),life:8000});
+  deformTerrain(x,maxR*.55);
+}
+
+function bigFlash(rgb) {
+  screenFlash={t:Date.now(),rgb};
+}
+
+// ── Draw ──
+function drawScene() {
+  cx.clearRect(0,0,CW,CH);
+
+  // Sky — dark military night sky
+  const sky=cx.createLinearGradient(0,0,0,CH);
+  sky.addColorStop(0,'#04060e');
+  sky.addColorStop(0.6,'#070a14');
+  sky.addColorStop(1,'#0c0e06');
+  cx.fillStyle=sky; cx.fillRect(0,0,CW,CH);
+
+  // Stars
+  cx.fillStyle='rgba(200,210,255,0.6)';
+  for(let i=0;i<50;i++) cx.fillRect((i*173.3+7)%CW,(i*89.7)%(CH*.5),1,1);
+
+  // Moon (crescent-ish)
+  cx.save();
+  cx.beginPath(); cx.arc(CW*.85,CH*.12,14,0,Math.PI*2);
+  cx.fillStyle='#b8a870'; cx.fill();
+  cx.beginPath(); cx.arc(CW*.85+5,CH*.12-3,12,0,Math.PI*2);
+  cx.fillStyle='#07090f'; cx.fill();
+  cx.restore();
+
+  // Distant mountains (silhouette)
+  cx.beginPath(); cx.moveTo(0,CH);
+  for(let x=0;x<=CW;x+=8)
+    cx.lineTo(x, CH*0.62 + Math.sin(x*0.014+0.5)*CH*.12 + Math.sin(x*0.005)*CH*.15);
+  cx.lineTo(CW,CH); cx.closePath();
+  cx.fillStyle='#0d0f08'; cx.fill();
+
+  // Crater marks (persistent glow)
+  const now=Date.now();
+  craterMarks=craterMarks.filter(c=>now-c.born<c.life);
+  craterMarks.forEach(c=>{
+    const age=(now-c.born)/c.life;
+    const a=(1-age)*0.35;
+    const g=cx.createRadialGradient(c.x,c.y,0,c.x,c.y,c.r*2);
+    g.addColorStop(0,hexA(c.col,a*.8));
+    g.addColorStop(0.5,hexA(c.col,a*.3));
+    g.addColorStop(1,'rgba(0,0,0,0)');
+    cx.beginPath(); cx.arc(c.x,c.y,c.r*2,0,Math.PI*2);
+    cx.fillStyle=g; cx.fill();
+    // Dark crater ring
+    cx.beginPath(); cx.arc(c.x,c.y,c.r,0,Math.PI*2);
+    cx.strokeStyle=hexA('#000000',a*2);
+    cx.lineWidth=3; cx.stroke();
+  });
+
+  // Terrain fill
+  cx.beginPath(); cx.moveTo(0,CH);
+  terrain.forEach(p=>cx.lineTo(p.x,p.y));
+  cx.lineTo(CW,CH); cx.closePath();
+  const tg=cx.createLinearGradient(0,CH*0.6,0,CH);
+  tg.addColorStop(0,'#1e1e0e');
+  tg.addColorStop(0.4,'#161408');
+  tg.addColorStop(1,'#080804');
+  cx.fillStyle=tg; cx.fill();
+
+  // Terrain edge highlight
+  cx.beginPath();
+  terrain.forEach((p,i)=>i===0?cx.moveTo(p.x,p.y):cx.lineTo(p.x,p.y));
+  cx.strokeStyle='#3a4818'; cx.lineWidth=1.5; cx.stroke();
+
+  // ── TURRETS ──
+  TURRETS.forEach((t,i)=>{
+    const {x,y}=turretBase(t);
+    const ty=y-2;
+    const col=t.col;
+    const recoil=t._recoil||0;
+    if(recoil>0) t._recoil=Math.max(0,recoil-.08);
+
+    // Base / tank body
+    cx.save();
+    cx.translate(x,ty);
+
+    // Tracks
+    cx.fillStyle='#1a1a0e';
+    cx.fillRect(-14,2,28,7);
+    cx.fillStyle='#0a0a04';
+    for(let tx2=-12;tx2<14;tx2+=5) cx.fillRect(tx2,2,3,7);
+
+    // Hull
+    const hullGrad=cx.createLinearGradient(-12,-8,12,0);
+    hullGrad.addColorStop(0,'#2e2e1a');
+    hullGrad.addColorStop(1,'#141408');
+    cx.fillStyle=hullGrad;
+    cx.beginPath();
+    cx.moveTo(-12,2); cx.lineTo(-10,-4); cx.lineTo(10,-4); cx.lineTo(12,2);
+    cx.closePath(); cx.fill();
+    cx.strokeStyle=hexA(col,0.3); cx.lineWidth=1; cx.stroke();
+
+    // Turret dome
+    const domeGrad=cx.createRadialGradient(-2,-8,0,0,-6,9);
+    domeGrad.addColorStop(0,hexA(col,0.4));
+    domeGrad.addColorStop(1,'#0e0e08');
+    cx.beginPath(); cx.ellipse(0,-6,9,6,0,Math.PI,0); cx.fillStyle=domeGrad; cx.fill();
+    cx.strokeStyle=hexA(col,0.5); cx.lineWidth=1; cx.stroke();
+
+    // Barrel (with recoil)
+    const bAng=t.barrelAngle;
+    const barrelLen=16+recoil*0;
+    const recoilShift=recoil*3;
+    const bx2=Math.cos(bAng)*(barrelLen-recoilShift);
+    const by2=Math.sin(bAng)*(barrelLen-recoilShift)-6;
+    cx.strokeStyle=hexA(col,0.9);
+    cx.lineWidth=3; cx.lineCap='round';
+    cx.shadowColor=col; cx.shadowBlur=recoil*8;
+    cx.beginPath();
+    cx.moveTo(Math.cos(bAng)*2,Math.sin(bAng)*2-6);
+    cx.lineTo(bx2,by2);
+    cx.stroke(); cx.shadowBlur=0;
+
+    // Barrel tip glow if active pattern
+    const hasActiveStep=live[i].some(Boolean);
+    if(hasActiveStep){
+      cx.beginPath(); cx.arc(bx2,by2,2.5,0,Math.PI*2);
+      cx.fillStyle=hexA(col,0.5+Math.sin(Date.now()*.008)*0.2);
+      cx.fill();
+    }
+
+    // Track label above
+    cx.fillStyle=hexA(col,0.7);
+    cx.font='bold 11px VT323';
+    cx.textAlign='center';
+    cx.fillText(TNAMES[i],0,-18);
+    cx.textAlign='left';
+
+    cx.restore();
+
+    // Muzzle flash
+    muzzleFlashes.forEach(mf=>{
+      if(Math.abs(mf.x-x)<5){
+        const fa=1-mf.age/mf.life;
+        const mg=cx.createRadialGradient(mf.x,mf.y,0,mf.x,mf.y,12);
+        mg.addColorStop(0,hexA(mf.col,fa));
+        mg.addColorStop(1,'rgba(0,0,0,0)');
+        cx.beginPath(); cx.arc(mf.x,mf.y,12,0,Math.PI*2);
+        cx.fillStyle=mg; cx.fill();
+      }
+    });
+  });
+
+  // ── PROJECTILE TRAILS & SHELLS ──
+  projectiles.forEach(p=>{
+    if(p.exploded) return;
+    // Trail
+    if(p.trail.length>1){
+      for(let i=1;i<p.trail.length;i++){
+        const fa=i/p.trail.length;
+        cx.strokeStyle=hexA(p.col,fa*0.6);
+        cx.lineWidth=1.5;
+        cx.beginPath();
+        cx.moveTo(p.trail[i-1].x,p.trail[i-1].y);
+        cx.lineTo(p.trail[i].x,p.trail[i].y);
+        cx.stroke();
+      }
+    }
+    // Shell
+    cx.save();
+    cx.shadowColor=p.col; cx.shadowBlur=8;
+    cx.beginPath(); cx.arc(p.x,p.y,3.5,0,Math.PI*2);
+    cx.fillStyle=p.col; cx.fill();
+    cx.restore();
+  });
+
+  // ── EXPLOSIONS ──
+  explosions.forEach(ex=>{
+    const t=ex.age/ex.life;
+    if(t>=1) return;
+
+    // Shockwave ring
+    const ringR=ex.r;
+    const ra=Math.max(0,(1-t)*0.7);
+    cx.beginPath(); cx.arc(ex.x,ex.y,ringR,0,Math.PI*2);
+    cx.strokeStyle=hexA(ex.col,ra);
+    cx.lineWidth=3; cx.stroke();
+
+    // Core fireball
+    const fR=ex.maxR*(t<0.4?t/0.4:1-((t-.4)/.6)*.8);
+    if(fR>0){
+      const fg=cx.createRadialGradient(ex.x,ex.y,0,ex.x,ex.y,fR);
+      fg.addColorStop(0,'rgba(255,255,200,'+(ra*.9)+')');
+      fg.addColorStop(0.3,hexA(ex.col,ra*.8));
+      fg.addColorStop(0.7,hexA('#ff2200',ra*.4));
+      fg.addColorStop(1,'rgba(0,0,0,0)');
+      cx.beginPath(); cx.arc(ex.x,ex.y,fR,0,Math.PI*2);
+      cx.fillStyle=fg; cx.fill();
+    }
+
+    // Debris particles
+    ex.parts.forEach(part=>{
+      const pa=1-part.age/part.life;
+      if(pa<=0) return;
+      cx.beginPath(); cx.arc(part.x,part.y,part.r*pa,0,Math.PI*2);
+      cx.fillStyle=hexA(part.col,pa*.9); cx.fill();
+    });
+  });
+
+  // ── SCREEN FLASH ──
+  if(screenFlash){
+    const fa=1-(Date.now()-screenFlash.t)/400;
+    if(fa>0){
+      const [r,g,b]=screenFlash.rgb;
+      cx.fillStyle=`rgba(${r},${g},${b},${fa*.18})`;
+      cx.fillRect(0,0,CW,CH);
+    } else screenFlash=null;
+  }
+}
+
+// ── Physics loop ──
+const GRAVITY = 0.18;
+let lastFrame=0;
+
+function physicsStep() {
+  // Smooth barrel angle lerp toward target
+  TURRETS.forEach(t => {
+    if (Math.abs(t.barrelAngle - t.targetAngle) > 0.001) {
+      t.barrelAngle += (t.targetAngle - t.barrelAngle) * 0.14;
+    }
+  });
+  // Projectiles
+  projectiles.forEach(p=>{
+    if(p.exploded) return;
+    p.trail.push({x:p.x,y:p.y});
+    if(p.trail.length>18) p.trail.shift();
+    p.vx*=0.9985;
+    p.vy+=GRAVITY;
+    p.x+=p.vx; p.y+=p.vy;
+    p.age++;
+
+    // Hit terrain or bottom
+    const ty=getTerrainY(p.x);
+    if(p.y>=ty || p.y>CH || p.x<0 || p.x>CW || p.age>200){
+      p.exploded=true;
+      const expR=[20,16,10,12][p.ti];
+      spawnExplosion(p.x,Math.min(p.y,ty-2),expR,p.col);
+      // Trigger audio snap effect
+      if(p.audioFire) p.audioFire();
+    }
+  });
+  projectiles=projectiles.filter(p=>!p.exploded||p.age<p.age+1); // keep briefly
+  // Actually remove after very short delay
+  projectiles=projectiles.filter(p=>!p.exploded);
+
+  // Explosions
+  explosions.forEach(ex=>{
+    ex.age++;
+    ex.r=ex.maxR*(ex.age/ex.life)*2;
+    ex.parts.forEach(part=>{
+      part.x+=part.vx; part.y+=part.vy; part.vy+=0.08;
+      part.vx*=0.96; part.age++;
+    });
+  });
+  explosions=explosions.filter(ex=>ex.age<ex.life);
+
+  // Muzzle flashes
+  muzzleFlashes.forEach(mf=>mf.age++);
+  muzzleFlashes=muzzleFlashes.filter(mf=>mf.age<mf.life);
+}
+
+function animLoop(ts) {
+  physicsStep();
+  drawScene();
+  requestAnimationFrame(animLoop);
+}
+
+// ── AUDIO ──
+let actx=null, distortion, compressor, mainGain;
+let audioReady = false;
+
+async function initAudio(){
+  if(!actx) {
+    actx = new(window.AudioContext || window.webkitAudioContext)();
+    compressor = actx.createDynamicsCompressor();
+    compressor.threshold.value=-4; compressor.knee.value=4;
+    compressor.ratio.value=5; compressor.attack.value=0.002; compressor.release.value=0.06;
+    distortion = actx.createWaveShaper();
+    distortion.curve = makeDist(pDefs[3].val);
+    distortion.oversample = '4x';
+    mainGain = actx.createGain();
+    mainGain.gain.value = 0.82;
+    distortion.connect(compressor);
+    compressor.connect(mainGain);
+    mainGain.connect(actx.destination);
+  }
+  if(actx.state === 'suspended') await actx.resume();
+  audioReady = true;
+}
+
+// ── SPLASH ──
+// iOS WebAudio unlock requires a click/touchend — pointerdown fires too early
+// Use both touchend and click so it works on all browsers
+async function deploySplash() {
+  // Prevent double-firing
+  const splash = document.getElementById('splash');
+  if (!splash) return;
+  splash.removeEventListener('touchend', deploySplash);
+  splash.removeEventListener('click', deploySplash);
+
+  // Create context synchronously inside the gesture handler
+  if (!actx) {
+    actx = new(window.AudioContext || window.webkitAudioContext)();
+    compressor = actx.createDynamicsCompressor();
+    compressor.threshold.value=-4; compressor.knee.value=4;
+    compressor.ratio.value=5; compressor.attack.value=0.002; compressor.release.value=0.06;
+    distortion = actx.createWaveShaper();
+    distortion.curve = makeDist(pDefs[3].val);
+    distortion.oversample = '4x';
+    mainGain = actx.createGain();
+    mainGain.gain.value = 0.82;
+    distortion.connect(compressor);
+    compressor.connect(mainGain);
+    mainGain.connect(actx.destination);
+  }
+  // Resume must be called synchronously in the gesture, then awaited
+  const resumePromise = actx.state === 'suspended' ? actx.resume() : Promise.resolve();
+  // Fire silent buffer immediately (synchronous — inside gesture window)
+  const buf = actx.createBuffer(1, 1, actx.sampleRate);
+  const src = actx.createBufferSource();
+  src.buffer = buf; src.connect(actx.destination); src.start(0);
+  await resumePromise;
+  audioReady = true;
+  // Fade and remove splash
+  splash.classList.add('hidden');
+  setTimeout(() => { if (splash.parentNode) splash.remove(); }, 700);
+}
+const splashEl = document.getElementById('splash');
+splashEl.addEventListener('touchend', deploySplash, { once: true });
+splashEl.addEventListener('click',    deploySplash, { once: true });
+
+function makeDist(amt){
+  const k=amt*80,n=512,c=new Float32Array(n);
+  for(let i=0;i<n;i++){const x=(i*2)/n-1;c[i]=((Math.PI+k)*x)/(Math.PI+k*Math.abs(x));}
+  return c;
+}
+
+function playKick(time){
+  const kickDecay=pDefs[0].val;
+  // Find next snare to interrupt
+  // (handled in scheduler by passing interruptAt)
+  const end=time+kickDecay;
+  const osc=actx.createOscillator(),g=actx.createGain();
+  osc.type='sine';
+  osc.frequency.setValueAtTime(155,time);
+  osc.frequency.exponentialRampToValueAtTime(38,time+0.07);
+  g.gain.setValueAtTime(0.001,time);
+  g.gain.exponentialRampToValueAtTime(1.6,time+0.004);
+  g.gain.exponentialRampToValueAtTime(0.001,end);
+  const sub=actx.createOscillator(),sg=actx.createGain();
+  sub.type='sine';
+  sub.frequency.setValueAtTime(60,time); sub.frequency.exponentialRampToValueAtTime(26,time+0.1);
+  sg.gain.setValueAtTime(0.001,time); sg.gain.exponentialRampToValueAtTime(1.0,time+0.008); sg.gain.exponentialRampToValueAtTime(0.001,end);
+  osc.connect(g);g.connect(distortion); sub.connect(sg);sg.connect(distortion);
+  osc.start(time);osc.stop(end+.05); sub.start(time);sub.stop(end+.05);
+}
+
+function playKickInterrupted(time,interruptAt){
+  const end=Math.min(time+pDefs[0].val,interruptAt);
+  const osc=actx.createOscillator(),g=actx.createGain();
+  osc.type='sine';
+  osc.frequency.setValueAtTime(155,time); osc.frequency.exponentialRampToValueAtTime(38,time+0.07);
+  g.gain.setValueAtTime(0.001,time); g.gain.exponentialRampToValueAtTime(1.6,time+0.004); g.gain.exponentialRampToValueAtTime(0.001,end);
+  const sub=actx.createOscillator(),sg=actx.createGain();
+  sub.type='sine';
+  sub.frequency.setValueAtTime(60,time); sub.frequency.exponentialRampToValueAtTime(26,time+0.1);
+  sg.gain.setValueAtTime(0.001,time); sg.gain.exponentialRampToValueAtTime(1.0,time+0.008); sg.gain.exponentialRampToValueAtTime(0.001,end);
+  osc.connect(g);g.connect(distortion); sub.connect(sg);sg.connect(distortion);
+  osc.start(time);osc.stop(end+.05); sub.start(time);sub.stop(end+.05);
+}
+
+function playSnare(time){
+  const end=time+pDefs[1].val;
+  const buf=actx.createBuffer(1,actx.sampleRate*.25,actx.sampleRate);
+  const d=buf.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+  const src=actx.createBufferSource(); src.buffer=buf;
+  const ng=actx.createGain();
+  ng.gain.setValueAtTime(0.001,time); ng.gain.exponentialRampToValueAtTime(0.95,time+.003); ng.gain.exponentialRampToValueAtTime(0.001,end);
+  const nf=actx.createBiquadFilter(); nf.type='bandpass'; nf.frequency.value=2000; nf.Q.value=0.7;
+  const tone=actx.createOscillator(),tg=actx.createGain();
+  tone.type='triangle'; tone.frequency.setValueAtTime(215,time); tone.frequency.exponentialRampToValueAtTime(155,time+.05);
+  tg.gain.setValueAtTime(0.001,time); tg.gain.exponentialRampToValueAtTime(0.75,time+.003); tg.gain.exponentialRampToValueAtTime(0.001,end);
+  src.connect(nf);nf.connect(ng);ng.connect(distortion); tone.connect(tg);tg.connect(distortion);
+  src.start(time);src.stop(end+.05); tone.start(time);tone.stop(end+.05);
+}
+
+function playHH(time){
+  const dur=pDefs[2].val;
+  const buf=actx.createBuffer(1,actx.sampleRate*.18,actx.sampleRate);
+  const d=buf.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+  const src=actx.createBufferSource(); src.buffer=buf;
+  const g=actx.createGain();
+  g.gain.setValueAtTime(0.001,time); g.gain.exponentialRampToValueAtTime(0.5,time+.002); g.gain.exponentialRampToValueAtTime(0.001,time+dur);
+  const f=actx.createBiquadFilter(); f.type='highpass'; f.frequency.value=9000;
+  src.connect(f);f.connect(g);g.connect(distortion); src.start(time);src.stop(time+dur+.02);
+}
+
+function playClap(time){
+  for(let i=0;i<3;i++){
+    const t2=time+i*.011;
+    const buf=actx.createBuffer(1,actx.sampleRate*.1,actx.sampleRate);
+    const d=buf.getChannelData(0); for(let j=0;j<d.length;j++) d[j]=Math.random()*2-1;
+    const src=actx.createBufferSource(); src.buffer=buf;
+    const g=actx.createGain();
+    g.gain.setValueAtTime(0.001,t2); g.gain.exponentialRampToValueAtTime(0.55,t2+.003); g.gain.exponentialRampToValueAtTime(0.001,t2+.07);
+    const f=actx.createBiquadFilter(); f.type='bandpass'; f.frequency.value=1200; f.Q.value=1;
+    src.connect(f);f.connect(g);g.connect(distortion); src.start(t2);src.stop(t2+.12);
+  }
+}
+
+// ══════════════════════════════════════════════
+//  ALIEN TRANSMISSION — chopped speech through distortion
+// ══════════════════════════════════════════════
+
+// Public domain speech OGGs from Wikimedia Commons — all served with CORS headers
+const TRANSMISSION_SOURCES = [
+  'https://upload.wikimedia.org/wikipedia/commons/a/a9/Marcus_Garvey%2C_speech%2C_1921.ogg',
+  'https://upload.wikimedia.org/wikipedia/commons/b/b3/Winston_Churchill_-_Be_Ye_Men_of_Valour.ogg',
+  'https://upload.wikimedia.org/wikipedia/commons/4/4d/Jfk_American_University_4654_06-10-63.ogg',
+  'https://upload.wikimedia.org/wikipedia/commons/6/65/America_and_the_War_%28Calvin_Coolidge%29.ogg',
+  'https://upload.wikimedia.org/wikipedia/commons/e/e7/At_Valley_Forge_%28Champ_Clark%29.ogg',
+  'https://upload.wikimedia.org/wikipedia/commons/8/8f/Nationalism_and_Americanism.ogg',
+  'https://upload.wikimedia.org/wikipedia/commons/5/5d/Prevention_of_War_%28James_M._Cox%29.ogg',
+];
+
+let txBuffer = null;       // decoded AudioBuffer of the current transmission
+let txGain = null;         // gain node for transmission level
+let txFilter = null;       // bandpass filter for radio effect
+let txActive = false;      // is transmission currently playing
+let txStepCount = 0;       // counts scheduler steps to drive chopper
+let txChopPattern = [];    // 16-step chop rhythm (changes per bar)
+let txOffset = 0;          // current read position in source buffer (seconds)
+let txLevel = 0.45;        // mix level
+let txLoading = false;
+
+function buildTxChain() {
+  if (txGain) return; // already built
+
+  // Bandpass — radio transmission character
+  txFilter = actx.createBiquadFilter();
+  txFilter.type = 'bandpass';
+  txFilter.frequency.value = 1800;
+  txFilter.Q.value = 1.4;
+
+  // Bit-crusher waveshaper
+  const txCrush = actx.createWaveShaper();
+  const crushCurve = new Float32Array(256);
+  const bits = 5, step = Math.pow(2, bits);
+  for (let i = 0; i < 256; i++) {
+    const x = (i * 2) / 256 - 1;
+    crushCurve[i] = Math.round(x * step) / step;
+  }
+  txCrush.curve = crushCurve;
+
+  txGain = actx.createGain();
+  txGain.gain.value = 1;
+
+  // Chain: [src → envGain →] txFilter → txCrush → txGain → distortion
+  txFilter.connect(txCrush);
+  txCrush.connect(txGain);
+  txGain.connect(distortion);
+}
+
+async function loadTransmission() {
+  if (txLoading || !actx) return;
+  txLoading = true;
+  buildTxChain();
+
+  const url = TRANSMISSION_SOURCES[Math.floor(Math.random() * TRANSMISSION_SOURCES.length)];
+
+  try {
+    const resp = await fetch(url, { mode: 'cors' });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const arrayBuf = await resp.arrayBuffer();
+    const decoded = await actx.decodeAudioData(arrayBuf);
+
+    // Grab a random segment from the middle third of the recording
+    // (avoids silence at start/end of speeches)
+    const dur = decoded.duration;
+    const windowSize = Math.min(12, dur * 0.3); // up to 12s window
+    const startFrac = 0.2 + Math.random() * 0.5; // start in 20%–70% of file
+    txOffset = startFrac * dur;
+
+    // Slice the window into a new buffer so we're not holding the full file
+    const sampleRate = decoded.sampleRate;
+    const windowSamples = Math.floor(windowSize * sampleRate);
+    const startSample = Math.floor(txOffset * sampleRate);
+    const channels = decoded.numberOfChannels;
+
+    txBuffer = actx.createBuffer(channels, windowSamples, sampleRate);
+    for (let c = 0; c < channels; c++) {
+      const srcData = decoded.getChannelData(c);
+      const dstData = txBuffer.getChannelData(c);
+      for (let i = 0; i < windowSamples; i++) {
+        dstData[i] = srcData[Math.min(startSample + i, srcData.length - 1)];
+      }
+    }
+
+    // Build randomized chop pattern for this transmission
+    refreshTxChopPattern();
+    txActive = true;
+    // Show status flicker
+    flashTxIndicator();
+  } catch (e) {
+    console.warn('TX load failed:', e);
+  } finally {
+    txLoading = false;
+  }
+}
+
+function refreshTxChopPattern() {
+  // Random density: sparse (telegraph) to dense (rapid fire)
+  const density = 0.2 + Math.random() * 0.65;
+  txChopPattern = Array.from({length: 16}, () => Math.random() < density);
+  // Always fire on beat 1 for anchor
+  txChopPattern[0] = true;
+}
+
+let txPlayhead = 0; // position within txBuffer (samples) for sequential playback
+
+function playTransmissionChop(time) {
+  if (!txBuffer || !txActive || !txGain || !txFilter) return;
+
+  const chopDur = 0.04 + Math.random() * 0.12; // 40–160ms chop
+
+  const src = actx.createBufferSource();
+  src.buffer = txBuffer;
+  src.playbackRate.value = 0.85 + Math.random() * 0.35; // alien pitch shift
+
+  // Sequential playback with jitter so it scans through the speech
+  const jitter = (Math.random() - 0.5) * 0.06;
+  const playPos = Math.max(0, Math.min(
+    txBuffer.duration - chopDur,
+    (txPlayhead / txBuffer.sampleRate) + jitter
+  ));
+  txPlayhead = (txPlayhead + Math.floor(chopDur * txBuffer.sampleRate * 0.65))
+               % Math.max(1, txBuffer.length - 1);
+
+  // Envelope gain
+  const envGain = actx.createGain();
+  envGain.gain.setValueAtTime(0.001, time);
+  envGain.gain.exponentialRampToValueAtTime(txLevel, time + 0.004);
+  envGain.gain.exponentialRampToValueAtTime(0.001, time + chopDur);
+
+  // src → envGain → txFilter → txGain → distortion
+  src.connect(envGain);
+  envGain.connect(txFilter);
+  // txFilter → txGain already connected in buildTxChain
+  // txGain → distortion already connected in buildTxChain
+
+  src.start(time, playPos, chopDur + 0.02);
+  src.stop(time + chopDur + 0.05);
+}
+
+function tickTransmission(step, time) {
+  if (!txActive || !txBuffer) return;
+  if (txChopPattern[step]) {
+    playTransmissionChop(time);
+  }
+  // Every 4 bars (64 steps) refresh the chop pattern
+  txStepCount++;
+  if (txStepCount % 64 === 0) refreshTxChopPattern();
+  // Every 128 steps grab a new transmission source
+  if (txStepCount % 128 === 0) {
+    txActive = false;
+    txBuffer = null;
+    loadTransmission();
+  }
+}
+
+function flashTxIndicator() {
+  const el = document.getElementById('txIndicator');
+  if (!el) return;
+  el.classList.add('rx');
+  setTimeout(() => el.classList.remove('rx'), 800);
+}
+
+function setTxLevel(v) {
+  txLevel = Math.max(0, Math.min(1, v));
+  if (txGain) txGain.gain.value = txLevel > 0 ? 1 : 0;
+}
+
+// ── SCHEDULER ──
+let isPlaying=false, currentStep=0, nextNoteTime=0, schedTimer=null;
+
+function schedStep(step,time){
+  const sd=60/bpm/4;
+  if(live[0][step]){
+    // Kick — find snare interrupt
+    let ia=null;
+    for(let a=1;a<=STEPS;a++){
+      const fs=(step+a)%STEPS, ft=time+a*sd;
+      if(ft-time>pDefs[0].val) break;
+      if(live[1][fs]){ia=ft;break;}
+    }
+    ia?playKickInterrupted(time,ia):playKick(time);
+
+    // Fire kick turret projectile
+    const delay=Math.max(0,(time-actx.currentTime)*1000);
+    setTimeout(()=>fireProjectile(0),delay);
+  }
+  if(live[1][step]){
+    playSnare(time);
+    const delay=Math.max(0,(time-actx.currentTime)*1000);
+    setTimeout(()=>fireProjectile(1),delay);
+  }
+  if(live[2][step]){
+    playHH(time);
+    const delay=Math.max(0,(time-actx.currentTime)*1000);
+    setTimeout(()=>fireProjectile(2),delay);
+  }
+  if(live[3][step]){
+    playClap(time);
+    const delay=Math.max(0,(time-actx.currentTime)*1000);
+    setTimeout(()=>fireProjectile(3),delay);
+  }
+  // Alien transmission chop
+  tickTransmission(step, time);
+}
+
+function scheduler(){
+  while(nextNoteTime<actx.currentTime+0.15){
+    schedStep(currentStep,nextNoteTime);
+    nextNoteTime+=60/bpm/4;
+    currentStep=(currentStep+1)%STEPS;
+  }
+  schedTimer=setTimeout(scheduler,50);
+}
+
+// ── CONTROLS ──
+document.getElementById('btnFire').addEventListener('pointerdown', async () => {
+  await initAudio();
+  if(!isPlaying){
+    isPlaying=true;
+    currentStep=0;
+    nextNoteTime = actx.currentTime + 0.05;
+    scheduler();
+    document.getElementById('btnFire').textContent='■ STOP';
+    document.getElementById('btnFire').classList.add('on');
+    TURRETS.forEach((t,i)=>setTimeout(()=>fireProjectile(i),i*130));
+  } else {
+    // Stop
+    isPlaying=false;
+    clearTimeout(schedTimer);
+    projectiles=[];
+    document.getElementById('btnFire').textContent='▶ FIRE';
+    document.getElementById('btnFire').classList.remove('on');
+  }
+});
+
+function recalibrate() {
+  // Randomize all params within their ranges, snap to step grid
+  pDefs.forEach((p, i) => {
+    const steps = Math.round((p.max - p.min) / p.step);
+    const randStep = Math.floor(Math.random() * (steps + 1));
+    p.val = Math.round((p.min + randStep * p.step) / p.step) * p.step;
+    p.val = Math.max(p.min, Math.min(p.max, p.val));
+  });
+  renderParams();
+  syncTurretAngles();
+  if(distortion) distortion.curve = makeDist(pDefs[3].val);
+  bigFlash([255,204,0]);
+  // Fire all turrets to show new angles
+  TURRETS.forEach((t,i) => setTimeout(()=>fireProjectile(i), i*90));
+}
+
+function triggerFill() {
+  // 1. Replenish terrain
+  buildTerrain();
+  craterMarks = [];
+  for (let i = 0; i < 6; i++) {
+    const bx = CW * (0.1 + i * 0.16);
+    const by = getTerrainY(bx);
+    setTimeout(() => {
+      spawnExplosion(bx, by - 8, 18 + Math.random() * 14, TCOLS[i % 4]);
+    }, i * 55);
+  }
+
+  // 2. Fully randomized drum fill — different every time
+  const savedLive = live.map(r => [...r]);
+
+  // Pick a random fill archetype then mutate it
+  const archetype = Math.floor(Math.random() * 5);
+
+  const fillKick  = new Array(16).fill(0);
+  const fillSnare = new Array(16).fill(0);
+  const fillHH    = new Array(16).fill(0);
+  const fillClap  = new Array(16).fill(0);
+
+  if (archetype === 0) {
+    // 16th note kick cascade with snare eruption
+    for (let i = 0; i < 16; i++) {
+      fillKick[i]  = Math.random() > 0.35 ? 1 : 0;
+      fillSnare[i] = (i >= 8 && Math.random() > 0.4) ? 1 : 0;
+      fillHH[i]    = i % 2 === 0 ? 1 : (Math.random() > 0.6 ? 1 : 0);
+      fillClap[i]  = Math.random() > 0.75 ? 1 : 0;
+    }
+  } else if (archetype === 1) {
+    // Sparse kick + snare rolls in the back half
+    for (let i = 0; i < 16; i++) {
+      fillKick[i]  = (i < 8 && i % 4 === 0) ? 1 : (Math.random() > 0.7 ? 1 : 0);
+      fillSnare[i] = i < 8 ? (i % 4 === 2 ? 1 : 0) : (Math.random() > 0.3 ? 1 : 0);
+      fillHH[i]    = Math.random() > 0.45 ? 1 : 0;
+      fillClap[i]  = i >= 12 ? 1 : (Math.random() > 0.8 ? 1 : 0);
+    }
+  } else if (archetype === 2) {
+    // Triplet-feel — every 3rd step emphasis
+    for (let i = 0; i < 16; i++) {
+      fillKick[i]  = (i % 3 === 0) ? 1 : (Math.random() > 0.7 ? 1 : 0);
+      fillSnare[i] = (i % 3 === 1) ? 1 : (Math.random() > 0.65 ? 1 : 0);
+      fillHH[i]    = (i % 3 === 2) ? 1 : (Math.random() > 0.5 ? 1 : 0);
+      fillClap[i]  = Math.random() > 0.7 ? 1 : 0;
+    }
+  } else if (archetype === 3) {
+    // Jungle/break feel — syncopated, dense
+    const kickHits  = [0,2,3,5,7,8,10,11,13,15];
+    const snareHits = [1,4,6,9,12,14];
+    kickHits.forEach(i  => { if (Math.random() > 0.25) fillKick[i]  = 1; });
+    snareHits.forEach(i => { if (Math.random() > 0.2)  fillSnare[i] = 1; });
+    for (let i = 0; i < 16; i++) fillHH[i] = Math.random() > 0.3 ? 1 : 0;
+    for (let i = 0; i < 16; i++) fillClap[i] = Math.random() > 0.6 ? 1 : 0;
+  } else {
+    // Total chaos — maximum density
+    for (let i = 0; i < 16; i++) {
+      fillKick[i]  = Math.random() > 0.4 ? 1 : 0;
+      fillSnare[i] = Math.random() > 0.4 ? 1 : 0;
+      fillHH[i]    = Math.random() > 0.2 ? 1 : 0;
+      fillClap[i]  = Math.random() > 0.5 ? 1 : 0;
+    }
+  }
+
+  // Always end the fill with a strong landing on step 15
+  fillKick[15]  = 1;
+  fillSnare[15] = 1;
+
+  live[0] = fillKick.map(Boolean);
+  live[1] = fillSnare.map(Boolean);
+  live[2] = fillHH.map(Boolean);
+  live[3] = fillClap.map(Boolean);
+
+  TURRETS.forEach((t, i) => setTimeout(() => fireProjectile(i), i * 60));
+
+  const btn = document.getElementById('btnFill');
+  btn.classList.add('firing');
+  setTimeout(() => btn.classList.remove('firing'), 200);
+
+  bigFlash([255, 136, 200]);
+
+  const barDuration = (60 / bpm / 4) * 16 * 1000;
+  setTimeout(() => {
+    live[0] = savedLive[0];
+    live[1] = savedLive[1];
+    live[2] = savedLive[2];
+    live[3] = savedLive[3];
+  }, barDuration);
+}
+
+document.getElementById('btnFill').addEventListener('pointerdown', triggerFill);
+document.getElementById('btnFlat').addEventListener('pointerdown', flatten);
+document.getElementById('btnEsc').addEventListener('pointerdown', escalate);
+document.getElementById('btnRand').addEventListener('pointerdown', randomStrike);
+document.getElementById('btnRecal').addEventListener('pointerdown', recalibrate);
+
+// Arrow buttons for params
+document.querySelectorAll('.arr-btn').forEach(btn=>{
+  btn.addEventListener('pointerdown',()=>{
+    const ti=+btn.dataset.track, dir=+btn.dataset.dir;
+    const p=pDefs[ti];
+    p.val=Math.max(p.min,Math.min(p.max,p.val+p.step*dir));
+    p.val=Math.round(p.val/p.step)*p.step; // snap to step
+    renderParams();
+    syncTurretAngles();  // barrel follows param immediately
+    if(ti===3 && distortion) distortion.curve=makeDist(p.val);
+  });
+});
+
+// BPM tap
+let tapLog=[];
+document.getElementById('bpmBox').addEventListener('pointerdown',()=>{
+  const n=Date.now(); tapLog.push(n);
+  if(tapLog.length>6) tapLog.shift();
+  if(tapLog.length>=2){
+    const diffs=tapLog.slice(1).map((t,i)=>t-tapLog[i]);
+    bpm=Math.max(60,Math.min(200,Math.round(60000/(diffs.reduce((a,b)=>a+b)/diffs.length))));
+    document.getElementById('bpmV').textContent=bpm;
+  }
+  setTimeout(()=>tapLog=[],3000);
+});
+
+// Preset cycling — tap on logo
+let presetIdx=0;
+document.querySelector('.logo').addEventListener('pointerdown',()=>{
+  presetIdx=(presetIdx+1)%PRESETS.length;
+  loadPreset(presetIdx);
+  bigFlash([255,204,0]);
+});
+
+// Util
+function hexA(hex,a){
+  const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+  return `rgba(${r},${g},${b},${Math.max(0,Math.min(1,a))})`;
+}
+
+// ── INIT ──
+initCanvas();
+loadPreset(0);
+renderParams();
+syncTurretAngles();
+// Set initial angles immediately (no lerp delay on load)
+TURRETS.forEach(t => { t.barrelAngle = t.targetAngle; });
+animLoop();
+window.addEventListener('resize',()=>{initCanvas();});
+</script>
+</body>
+</html>
